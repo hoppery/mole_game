@@ -1,0 +1,149 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        
+    - name: Run tests
+      run: |
+        echo "Running game logic tests..."
+        node tests/game.test.js
+        echo "Running utility tests..."
+        node tests/utils.test.js
+        
+    - name: Lint check (if eslint config exists)
+      run: |
+        if [ -f "package.json" ] && [ -f ".eslintrc.js" ]; then
+          npm install
+          npm run lint
+        else
+          echo "No ESLint configuration found, skipping lint check"
+        fi
+        
+    - name: Validate HTML
+      run: |
+        echo "Checking HTML structure..."
+        if command -v htmlhint &> /dev/null; then
+          htmlhint index.html
+        else
+          echo "HTMLHint not available, skipping HTML validation"
+        fi
+        
+    - name: Check file structure
+      run: |
+        echo "Verifying required files exist..."
+        required_files=(
+          "index.html"
+          "src/main.js"
+          "src/game.js" 
+          "src/grid.js"
+          "src/controls.js"
+          "src/audio.js"
+          "src/storage.js"
+          "src/utils.js"
+          "styles/main.css"
+          "styles/theme.css"
+          "tests/game.test.js"
+        )
+        
+        for file in "${required_files[@]}"; do
+          if [ ! -f "$file" ]; then
+            echo "❌ Missing required file: $file"
+            exit 1
+          else
+            echo "✅ Found: $file"
+          fi
+        done
+        
+    - name: Performance audit (Lighthouse CI)
+      uses: treosh/lighthouse-ci-action@v10
+      with:
+        configPath: '.lighthouserc.json'
+        uploadArtifacts: true
+        temporaryPublicStorage: true
+      continue-on-error: true
+      
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+      
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Pages
+      uses: actions/configure-pages@v4
+      
+    - name: Prepare deployment files
+      run: |
+        echo "Preparing files for deployment..."
+        
+        # Create deployment directory
+        mkdir -p _site
+        
+        # Copy necessary files
+        cp index.html _site/
+        cp -r src _site/
+        cp -r styles _site/
+        cp -r assets _site/
+        
+        # Create .nojekyll file for GitHub Pages
+        touch _site/.nojekyll
+        
+        # Add meta file with build info
+        cat > _site/build-info.json << EOF
+        {
+          "buildTime": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+          "gitCommit": "${{ github.sha }}",
+          "gitRef": "${{ github.ref }}",
+          "workflow": "${{ github.workflow }}",
+          "runNumber": "${{ github.run_number }}"
+        }
+        EOF
+        
+        # Validate deployment
+        if [ ! -f "_site/index.html" ]; then
+          echo "❌ Deployment preparation failed: index.html missing"
+          exit 1
+        fi
+        
+        echo "✅ Deployment preparation completed"
+        ls -la _site/
+        
+    - name: Upload artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: '_site'
+        
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4

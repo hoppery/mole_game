@@ -1,0 +1,44 @@
+{
+  "name": "whac-a-mole-game",
+  "version": "1.0.0",
+  "description": "A simple browser-based Whac-A-Mole game built with vanilla JavaScript",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node tests/game.test.js && node tests/utils.test.js",
+    "serve": "python3 -m http.server 8000",
+    "serve-node": "npx http-server -p 8000 -c-1",
+    "lint": "echo 'No ESLint configuration - using basic validation'",
+    "format": "echo 'No Prettier configuration - manual formatting'",
+    "build": "echo 'Static files - no build step required'",
+    "deploy": "echo 'Deploy via GitHub Actions or manual upload'"
+  },
+  "keywords": [
+    "game",
+    "whac-a-mole",
+    "javascript",
+    "html5",
+    "css3",
+    "browser-game",
+    "accessibility"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "homepage": "https://your-username.github.io/whac-a-mole-game",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-username/whac-a-mole-game.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/whac-a-mole-game/issues"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "browserslist": [
+    "last 2 versions",
+    "> 1%",
+    "not dead"
+  ],
+  "devDependencies": {},
+  "dependencies": {}
+}
